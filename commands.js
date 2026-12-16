@@ -37,9 +37,72 @@ for (const [label, variants] of Object.entries({
   const k = labels.indexOf(label)
   if (k >= 0) for (const alias of variants) names.set(alias, k)
 }
+// Keep the original spelling of names, even when matching accent-free Turkish.
+function namedPart(input) {
+  const words = input
+    .replace(/[.,;:!?"“”«»]+/gu, ' ')
+    .trim()
+    .split(/\s+/)
+  const text = fold(words.join(' '))
+    .replace(
+      /^(?:(?:simdi|lutfen|ilk olarak|once|oncelikle|baslangicta|bir de|buna|yeni|bir tane|bir) )+/,
+      '',
+    )
+    .replace(
+      / (?:oncelikle |once |ilk olarak )?(?:oradan |buradan |ondan |bununla |onunla |ordan |burdan )?baslayalim$/,
+      '',
+    )
+    .replace(
+      / (?:olsun|koyalim|ekle|olustur|olusturalim|koy|ekleyelim|yap|adlandir|diye adlandir|olacak)$/,
+      '',
+    )
+  const after = text.match(
+    /^(.+?)(?: olacak| var| olsun| olusturalim| koy| ekle)? (?:ve )?(?:ismi|adi|isminde|ismini|adini) (.+)$/,
+  )
+  const before = text.match(
+    /^(.+?) (?:isimli|adli|isminde|adinda|diye) (?:yeni )?(?:bir )?(.+)$/,
+  )
+  if (!after && !before) return null
+  const [kind, name] = after ? [after[1], after[2]] : [before[2], before[1]]
+  const k =
+    names.get(kind) ??
+    names.get(kind.replace(/(?:miz|muz)$/, '')) ??
+    names.get(
+      kind.replace(
+        /(?:imiz|umuz|imizda|imizin|umuzun|imizdan|miz|muz|in|un|i|u)$/,
+        '',
+      ),
+    )
+  if (
+    k === undefined ||
+    !name ||
+    name.length > 64 ||
+    name.split(' ').length > 4 ||
+    /\b(?:ve|sonra|ardindan|ama|eger|buna|bagla|baglansin|ekle|olmasin|gondersin|istemiyorum|degil|olacak|olsun|sil)\b/.test(
+      name,
+    )
+  )
+    return null
+  const count = name.split(' ').length
+  const first = words.findIndex(
+    (_, i) => fold(words.slice(i, i + count).join(' ')) === name,
+  )
+  if (first < 0) return null
+  const title = words
+    .slice(first, first + count)
+    .join(' ')
+    .replace(/^['’]|['’]$/g, '')
+  if (!title) return null
+  return {
+    icon: k,
+    title: title[0].toLocaleUpperCase('tr') + title.slice(1),
+    description: labels[k],
+  }
+}
+
 function parsePart(value) {
   let t = fold(value).replace(
-    /^(?:(?:lutfen|simdi|ardindan|sonra|sonrasinda|oncelikle|baslangicta|once|ilk olarak|ilk basta|ilk|buraya|oraya|da|de|ve|yeni|bir tane|bir|1|buna|bunun yanina|bunun arkasina|ona|yanina|devamina|bunun altina|altina|sonuna|bir de) +)+/,
+    /^(?:(?:lutfen|simdi|ardindan|sonra|sonrasinda|oncelikle|baslangicta|once|ilk olarak|ilk basta|ilk|buraya|oraya|da|de|ve|yeni|bir tane|bir|1|buna|bu ajana|ajana|bu ajanin yanina|bunun yanina|bunun arkasina|ona|yanina|devamina|bunun altina|altina|sonuna|bir de) +)+/,
     '',
   )
   t = t.replace(
@@ -61,6 +124,26 @@ function parsePart(value) {
 }
 
 export function localPlan(input, base, anchor) {
+  const target = input
+    .trim()
+    .match(/^([^\n,]+?)['’](?:y?[ae]|n[iıuü]n)\s+(.+)$/iu)
+  if (target) {
+    const hits = base.nodes.filter((n) => fold(n.title) === fold(target[1]))
+    if (hits.length === 1) {
+      anchor = hits[0].id
+      input = target[2]
+    }
+  }
+  const named = namedPart(input)
+  if (named)
+    return checkPlan(
+      {
+        nodes: [{ ...named, id: 'A1' }],
+        edges: anchor ? [{ from: anchor, to: 'A1', label: '' }] : [],
+      },
+      base,
+      anchor,
+    )
   const steps = input
     .trim()
     .split(/(?:[.!;\n]+|\s*(?:->|→)\s*|,?\s+(?:sonra|ardından)\s+)/i)
@@ -71,6 +154,14 @@ export function localPlan(input, base, anchor) {
     edges = []
   let parents = anchor ? [anchor] : []
   for (const step of steps) {
+    const namedStep = namedPart(step)
+    if (namedStep) {
+      const id = 'A' + (nodes.length + 1)
+      nodes.push({ ...namedStep, id })
+      for (const from of parents) edges.push({ from, to: id, label: '' })
+      parents = [id]
+      continue
+    }
     const next = []
     for (const part of step.split(/\s*(?:,|\+)\s*|\s+ve\s+/i)) {
       const parsed = parsePart(part)

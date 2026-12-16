@@ -180,9 +180,26 @@ export default function Studio({
         config(true)
       }
     }
+    function syncHost(e) {
+      if (e.key !== 'atlas-gateway') return
+      const next = e.newValue || ''
+      try {
+        gateway(next)
+      } catch {
+        return
+      }
+      cancel()
+      connect(next)
+      setDraft(next)
+      notice('')
+    }
     attach()
+    window.addEventListener('storage', syncHost)
     window.addEventListener('hashchange', attach)
-    return () => window.removeEventListener('hashchange', attach)
+    return () => {
+      window.removeEventListener('hashchange', attach)
+      window.removeEventListener('storage', syncHost)
+    }
   }, [])
   useEffect(() => {
     if (savedAnchor.current !== b.resume) {
@@ -249,8 +266,21 @@ export default function Studio({
       else preview({ plan: quick, signature, source: 'Yerel' })
       return
     }
-    if (idle && (!auto || prompt.trim().length < 8)) return
+    if (idle && (!auto || prompt.trim().length < 8)) {
+      if (missingHost && prompt.trim().length >= 8)
+        notice(
+          'Bu tarifi yerelde anlayamadım. GPT için Atlas - GPT kısayolunu aç veya kısa bir komut yaz.',
+        )
+      return
+    }
 
+    const currentHost = host
+    if (!currentHost && location.hostname === 'akis.zerosixlab.com') {
+      notice(
+        'Kısa komutlar çalışıyor. Bu tarif için masaüstünden Atlas - GPT kısayolunu aç. Sonra bu sekmede Enter’a bas.',
+      )
+      return
+    }
     const controller = new AbortController()
     pending.current = controller
     work(true)
@@ -259,7 +289,7 @@ export default function Studio({
     const timeout = setTimeout(() => controller.abort(), 45000)
     try {
       const plan = await suggest({
-        host,
+        host: currentHost,
         base,
         anchor: focus,
         prompt: prompt.trim(),
@@ -297,6 +327,7 @@ export default function Studio({
     if ((direct && t.trim()) || (auto && t.trim().length >= 8))
       timer.current = setTimeout(() => latest.current(true), auto ? 2500 : 1500)
   }
+  const missingHost = !host && location.hostname === 'akis.zerosixlab.com'
   const valid = result && result.signature === signature
   return (
     <aside className="studio">
@@ -367,8 +398,8 @@ export default function Studio({
           <>
             <h3>Yaz ve çiz</h3>
             <p>
-              “Bir ajan koy” yaz, sonra “Hafıza ve sunucu ekle” diye devam et.
-              Parçalar son eklenenden dallanır.
+              “Temren adında bir ajan oluştur” yaz, sonra “Hafıza ve sunucu
+              ekle” diye devam et. Parçalar son eklenenden dallanır.
             </p>
             <label>
               Şuradan devam et
@@ -513,6 +544,12 @@ export default function Studio({
                 GPT-6.2 Sol · Bedrock
                 <span>{settings ? 'Gizle' : 'Bağlantı'}</span>
               </button>
+              {missingHost && (
+                <small>
+                  Yerel çizim açık. GPT bağlantısı için masaüstündeki Atlas -
+                  GPT kısayolunu bir kez aç.
+                </small>
+              )}
               {settings && (
                 <div className="settings">
                   <label>
@@ -525,11 +562,13 @@ export default function Studio({
                     />
                   </label>
                   <small>
-                    Yalnızca kendi sunucunu bağla. Boş bırakırsan bu sitenin
-                    /api/atlas yolu kullanılır. Anahtar tarayıcıya gelmez.
+                    Yalnızca kendi sunucunu bağla. Anahtar tarayıcıya gelmez.
                   </small>
                   <button
                     className="wide"
+                    disabled={
+                      !draft && location.hostname === 'akis.zerosixlab.com'
+                    }
                     onClick={() => {
                       try {
                         gateway(draft)
@@ -547,7 +586,9 @@ export default function Studio({
                       }
                     }}
                   >
-                    {draft ? 'Sunucuyu bağla' : 'Bu siteyi kullan'}
+                    {draft || missingHost
+                      ? 'Sunucuyu bağla'
+                      : 'Bu siteyi kullan'}
                   </button>
                 </div>
               )}
@@ -559,7 +600,8 @@ export default function Studio({
               <label className="auto cloudAuto">
                 <input
                   type="checkbox"
-                  checked={auto}
+                  disabled={missingHost}
+                  checked={auto && !missingHost}
                   onChange={(e) => {
                     cancel()
                     automatic(e.target.checked)

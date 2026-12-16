@@ -56,6 +56,10 @@ const fs = require('node:fs')
         },
       })
     })
+    await p.addInitScript(() => {
+      if (location.hostname === 'akis.zerosixlab.com')
+        localStorage.setItem('atlas-gateway', 'test.mock.ts.net')
+    })
     await p.goto(process.env.URL || 'http://127.0.0.1:5218/')
     await p.waitForSelector('.card')
     await by('Sistem notları').click()
@@ -152,8 +156,11 @@ const fs = require('node:fs')
     await p.setViewportSize({ width: 1380, height: 840 })
     await by('Yeni diyagram').click()
     if (!(await prompt.isVisible())) await p.locator('header .magic').click()
-    await prompt.fill('Öncelikle bir ajan koy.')
+    await prompt.fill(
+      'Bir ajanımız olacak ismi temren öncelikle oradan başlayalım.',
+    )
     await p.locator('.card.kind5').waitFor()
+    assert.equal(await p.locator('.card.kind5 strong').innerText(), 'Temren')
     assert.equal(await prompt.inputValue(), '')
     await prompt.fill('Hafıza ve sunucu ekle.')
     await p.locator('.card.kind2').waitFor()

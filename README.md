@@ -26,7 +26,7 @@ Türkçe akış editörü. Temren taslağı düzenlenebilir bir örnektir. Gerç
 
 **Notlar** ile sistem amacını ve kuralları yazın. Parça üzerinde ayrıntı, ok üzerinde koşul tanımlayın. **Dışa aktar / LLM için Markdown** modelden bağımsız metin, bağlantı yönleri, notlar ve Mermaid üretir. Görsel dosyaları metne girmez. Düzenlenebilir yedek için JSON kullanın.
 
-**Yaz ve çiz** kısa komutları tarayıcıda işler. “Öncelikle bir ajan koy” yazın. 1,5 saniye duraklayın veya Enter tuşuna basın. “Hafıza ve sunucu ekle” ile son parçadan iki dal çıkarın. Bir sonraki adım son parçaya bağlanır. “Şuradan devam et” menüsüyle başka bir başlangıç seçebilirsiniz. Shift+Enter yeni satır açar. “Doğrudan tuvale ekle” seçimini kaldırırsanız önce öneri gösterilir.
+**Yaz ve çiz** kısa komutları tarayıcıda işler. “Bir ajanımız olacak, ismi Temren. Öncelikle oradan başlayalım.” yazın. Başka bir örnek olarak “Casper adında bir sunucu oluştur” komutunu deneyin. 1,5 saniye duraklayın veya Enter tuşuna basın. “Hafıza ve sunucu ekle” ile son parçadan iki dal çıkarın. Bir sonraki adım son parçaya bağlanır. “Şuradan devam et” menüsüyle başka bir başlangıç seçebilirsiniz. Shift+Enter yeni satır açar. “Doğrudan tuvale ekle” seçimini kaldırırsanız önce öneri gösterilir.
 
 **AI modu** GPT-6.2 Sol için özel AWS Bedrock ağ geçidi kullanır. API anahtarı tarayıcıda tutulmaz. Boş adres aynı sitedeki `/api/atlas/plan` yolunu kullanır. Tailscale üzerinden bağlanırsanız yalnızca kendi güvendiğiniz sunucunun adını girin. Seçilen adres tarayıcıda saklanır. Herkese açık bir editörden özel ağa bağlanırsanız tarayıcı yerel ağ izni isteyebilir.
 
