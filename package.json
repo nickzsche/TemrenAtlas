@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Türkçe görsel akış editörü",
   "scripts": {
-    "test": "node verify.cjs",
+    "test": "node verify.cjs && node verify-studio.cjs",
     "build": "vite build",
     "dev": "vite --host 127.0.0.1 --port 5218"
   },

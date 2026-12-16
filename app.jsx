@@ -1,3 +1,7 @@
+import Studio from './Studio'
+import { markdown } from './brief'
+import { Sparkles, NotebookPen, FileText } from 'lucide-react'
+import './studio.css'
 import React, { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -79,6 +83,8 @@ function strip(b) {
 const key = 'atlas-v1'
 let saveChain = Promise.resolve()
 function App({ initial }) {
+  const [studio, tab] = useState(''),
+    token = useRef('')
   const [all, put] = useState(initial),
     [menu, show] = useState(''),
     [saved, status] = useState('Bu tarayıcıda'),
@@ -127,7 +133,8 @@ function App({ initial }) {
       z = back ? future : stack
     if (!a.current.length) return
     z.current.push(b)
-    patch(a.current.pop())
+    const old = a.current.pop()
+    patch({ ...old, notes: old.notes || '' })
     edit(null)
   }
   function openBoard(x) {
@@ -287,6 +294,20 @@ function App({ initial }) {
       say('Atlas JSON dosyası okunamadı.')
     }
   }
+  function saveMD() {
+    const url = URL.createObjectURL(
+      new Blob([markdown(b)], { type: 'text/markdown;charset=utf-8' }),
+    )
+    download(url, (b.title || 'Atlas') + '.md')
+    setTimeout(() => URL.revokeObjectURL(url), 3000)
+    show('')
+  }
+  function setStudio(mode) {
+    tab(mode)
+    edit(null)
+    if (innerWidth <= 760) toggle(false)
+    setTimeout(fit, 60)
+  }
   function json() {
     let u = URL.createObjectURL(
       new Blob([JSON.stringify(strip(b))], { type: 'application/json' }),
@@ -420,7 +441,10 @@ function App({ initial }) {
         <Btn
           title="Parça kitaplığı"
           onClick={() => {
-            toggle(!left)
+            if (studio) {
+              setStudio('')
+              toggle(true)
+            } else toggle(!left)
             if (innerWidth <= 760) edit(null)
           }}
         >
@@ -512,6 +536,22 @@ function App({ initial }) {
         </Btn>
         <div className="sep" />
         <Btn
+          title="Sistem notları"
+          className={'modeBtn ' + (studio === 'notes' ? 'on' : '')}
+          onClick={() => setStudio(studio === 'notes' ? '' : 'notes')}
+        >
+          <NotebookPen />
+          <span>Notlar</span>
+        </Btn>
+        <Btn
+          title="AI modu"
+          className={'modeBtn magic ' + (studio === 'ai' ? 'on' : '')}
+          onClick={() => setStudio(studio === 'ai' ? '' : 'ai')}
+        >
+          <Sparkles />
+          <span>AI modu</span>
+        </Btn>
+        <Btn
           title="Yeni diyagram"
           className="new"
           onClick={() => openBoard(board())}
@@ -531,6 +571,10 @@ function App({ initial }) {
           </Btn>
           {menu === 'export' && (
             <div className="popup right">
+              <button onClick={saveMD}>
+                <FileText />
+                LLM için Markdown
+              </button>
               <button onClick={json}>
                 <FileJson />
                 Düzenlenebilir JSON
@@ -544,7 +588,27 @@ function App({ initial }) {
         </div>
       </header>
       <main>
-        {left && (
+        {studio && (
+          <Studio
+            key={b.id}
+            b={b}
+            mode={studio}
+            tab={tab}
+            close={() => setStudio('')}
+            patch={patch}
+            checkpoint={checkpoint}
+            saveMD={saveMD}
+            selected={nodes.find((x) => x.selected)?.id}
+            token={token}
+            apply={(next) => {
+              change(next)
+              edit(null)
+              if (innerWidth <= 760) tab('')
+              setTimeout(fit, 130)
+            }}
+          />
+        )}
+        {!studio && left && (
           <aside>
             <div className="sidehead">
               <h2>Parçalar</h2>
@@ -715,6 +779,7 @@ function App({ initial }) {
               <p>Kitaplıktan bir parça seç veya görsel yapıştır.</p>
               <button
                 onClick={() => {
+                  tab('')
                   toggle(true)
                   edit(null)
                 }}
@@ -828,6 +893,25 @@ function App({ initial }) {
                   </button>
                 </>
               )}
+              <label>
+                {n ? 'Ayrıntılı notlar' : 'Koşul ve veri akışı'}
+                <textarea
+                  rows={3}
+                  maxLength={5000}
+                  placeholder={
+                    n
+                      ? 'Görevi, girdisi, çıktısı…'
+                      : 'Ne zaman, hangi veri aktarılır?'
+                  }
+                  value={(n ? n.data.notes : e.data?.notes) || ''}
+                  onFocus={checkpoint}
+                  onChange={(ev) =>
+                    n
+                      ? data({ notes: ev.target.value })
+                      : wire({ data: { ...e.data, notes: ev.target.value } })
+                  }
+                />
+              </label>
               <div className="swatches">
                 {colors.map((c, i) => (
                   <button

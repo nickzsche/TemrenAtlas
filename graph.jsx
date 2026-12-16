@@ -184,6 +184,7 @@ export function validate(v) {
       color(d.c),
       d.k === 15 ? d.img : '',
     )
+    a.data.notes = clean(d.notes, 5000)
     ids.set(o.id, a.id)
     for (let p of ['width', 'height'])
       if (Number.isFinite(o.style?.[p]))
@@ -193,7 +194,7 @@ export function validate(v) {
   const edges = v.edges.map((o) => {
     if (!ids.has(o.source) || !ids.has(o.target)) throw Error()
     const port = (p) => (Object.values(Position).includes(p) ? p : undefined)
-    return edge(
+    const link = edge(
       ids.get(o.source),
       ids.get(o.target),
       clean(o.label),
@@ -203,6 +204,14 @@ export function validate(v) {
       ['straight', 'smoothstep'].includes(o.type) ? o.type : 'default',
       !!o.style?.strokeDasharray,
     )
+    link.data = { notes: clean(o.data?.notes, 5000) }
+    return link
   })
-  return { ...board(), title: clean(v.title) || 'İçe aktarılan', nodes, edges }
+  return {
+    ...board(),
+    notes: clean(v.notes, 30000),
+    title: clean(v.title) || 'İçe aktarılan',
+    nodes,
+    edges,
+  }
 }

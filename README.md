@@ -2,7 +2,7 @@
 
 [Canlı editör](https://akis.zerosixlab.com) · [MIT lisansı](LICENSE) · [Görsel kitaplığı](docs/gallery.png)
 
-Atlas is a Turkish diagram editor with 105 illustrations, local autosave, and JSON and PNG export. No account or API key is required.
+Atlas is a Turkish diagram editor with 105 illustrations, local autosave, and JSON and PNG export. Offline editing and Markdown export require no API key. Optional AI suggestions use your own Gemini API key.
 
 Türkçe akış editörü. Temren taslağı düzenlenebilir bir örnektir. Gerçek izleme verisi içermez.
 
@@ -20,7 +20,17 @@ Türkçe akış editörü. Temren taslağı düzenlenebilir bir örnektir. Gerç
 
 ## Veri ve yedekleme
 
-Çizimler aynı adres ve tarayıcı profilindeki IndexedDB içinde saklanır. Site verilerini silmek veya gizli sekmeyi kapatmak kayıtları kaybettirebilir. Aynı çizimi iki sekmede eşzamanlı düzenlemeyin. Başka cihazda kullanmak için JSON dışa ve içe aktarın. JSON içindeki ekli görseller de paylaşılır. Editörün sunucuya çizim yükleyen bir API'si yoktur. Yapay zekâ görselleri önceden üretildi, uygulamada ücretli model çağrısı yoktur.
+Çizimler aynı adres ve tarayıcı profilindeki IndexedDB içinde saklanır. Site verilerini silmek veya gizli sekmeyi kapatmak kayıtları kaybettirebilir. Aynı çizimi iki sekmede eşzamanlı düzenlemeyin. Başka cihazda kullanmak için JSON dışa ve içe aktarın. JSON içindeki ekli görseller de paylaşılır. Atlas sunucusunda çizim saklanmaz. Hazır 105 görsel yerleşiktir. İsteğe bağlı Gemini çağrıları ücretli olabilir.
+
+## Notlar ve yapay zekâ
+
+**Notlar** ile sistem amacını ve kuralları yazın. Parça üzerinde ayrıntı, ok üzerinde koşul tanımlayın. **Dışa aktar / LLM için Markdown** modelden bağımsız metin, bağlantı yönleri, notlar ve Mermaid üretir. Görsel dosyaları metne girmez. Düzenlenebilir yedek için JSON kullanın.
+
+**AI modu** ile isteğe bağlı olarak [Google AI Studio](https://aistudio.google.com/apikey) anahtarınızı kendi tarayıcınıza girin. Kullanım kısıtlaması ve kota ayarlayın. Anahtar uygulama tarafından kaydedilmez, sekme yenilenince unutulur. Anahtarı depo, not veya tarif alanına yazmayın. Yalnızca güvendiğiniz dağıtımlara girin.
+
+Öneri istediğinizde tarayıcı tarifinizi, diyagram başlığını, tüm metinleri, notları, bağlantıları ve kitaplık adlarını doğrudan Google Gemini API'ye iletir. Görsel dosyası gönderilmez. Hassas veri kullanmayın. Otomatik öneri varsayılan olarak kapalıdır. Açıldığında en az 8 karakterli tariflerde 2,5 saniyelik yazma molası istek başlatır. Google kotaları ve ücretleri geçerlidir.
+
+Başlangıç parçası seçin, akışı tarif edin ve öneriyi inceleyin. Bir öneri en fazla 12 parça ve 24 yeni bağlantı ekler. **Tuvale ekle** ile uygulayın. Ctrl+Z ile tüm eklemeyi geri alabilirsiniz. Testlerde Gemini yanıtı yerel örnektir.
 
 ## Çalıştırma
 

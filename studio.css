@@ -1,0 +1,157 @@
+header .magic {
+  color: #5241d8;
+  background: #efedff;
+}
+header .magic.on {
+  background: #5746e9;
+  color: white;
+}
+aside.studio {
+  width: min(358px, 100vw);
+  padding: 16px 17px;
+}
+.studio .switcher {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+  margin-bottom: 8px;
+}
+.studio button {
+  font-size: 13px;
+}
+.studio section {
+  padding: 0 5px 22px 0;
+  overscroll-behavior: contain;
+}
+.studio textarea,
+.studio select,
+.studio input[type='password'] {
+  width: 100%;
+  line-height: 1.55;
+  resize: vertical;
+  font-size: 14px;
+  margin-top: 5px;
+}
+.studio textarea.notes {
+  height: 34vh;
+  min-height: 140px;
+}
+.studio label {
+  font-size: 13px;
+  font-weight: 720;
+  display: block;
+  margin: 12px 0;
+}
+.studio .auto {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 620;
+}
+.studio input[type='checkbox'] {
+  accent-color: var(--purple);
+  width: 16px;
+  height: 16px;
+}
+.studio p,
+.studio small {
+  color: #616e85;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.studio .wide {
+  width: 100%;
+  margin-top: 9px;
+}
+.modelbar,
+.keylinks {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  font-size: 12px;
+  color: #4842a6;
+}
+.modelbar span,
+.keylinks button {
+  margin-left: auto;
+}
+.keylinks a {
+  color: #5144c6;
+}
+.studio .keylinks button {
+  font-size: 12px;
+  padding: 4px;
+}
+.studio .settings {
+  border: 1px solid var(--line);
+  padding: 0 12px 10px;
+  border-radius: 12px;
+  background: #f9faff;
+}
+.studio .suggested {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.suggested .art {
+  flex: 0 0 52px;
+  height: 52px;
+}
+.studio .suggested small {
+  margin: 1px 0;
+}
+.studio .route {
+  padding: 7px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  background: #f4f5fb;
+  border-radius: 7px;
+  margin-top: 4px;
+}
+.route svg {
+  vertical-align: middle;
+}
+.route b {
+  color: #5444cf;
+}
+.studio .feedback {
+  padding: 10px;
+  background: #fff2dc;
+  color: #744d18;
+  border-radius: 10px;
+  margin-top: 12px;
+}
+@media (max-width: 1160px) {
+  .modeBtn span {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  aside.studio {
+    z-index: 7;
+  }
+  .studio .switcher button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 450px) {
+  header .saved,
+  header .new span {
+    display: none;
+  }
+  header .modeBtn {
+    padding: 5px;
+  }
+  header .title {
+    width: 48px;
+    padding: 4px;
+  }
+  header .poparea button {
+    gap: 1px;
+  }
+}
