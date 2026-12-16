@@ -1,11 +1,13 @@
 import React from 'react'
 import {Handle,Position,NodeResizer,MarkerType} from '@xyflow/react'
 import {Square,Diamond,Circle,Type,StickyNote,RectangleHorizontal} from 'lucide-react'
-export const labels=['Bilgisayar','Güvenlik','Sunucu','Yapay zekâ','Hafıza','Ajan','Dosyalar','Bildirim','Yönetici','İşlem','Karar','Başlangıç','Metin','Not','Bölge','Görsel']
+import {labels,sprite} from './library'
+export {labels}
+export const illustrated=k=>k<9||k>=16
 export const colors=['#5646e7','#1178cd','#008b78','#d97b12','#d04561','#47566a']
 const glyphs=[Square,Diamond,Circle,Type,StickyNote,RectangleHorizontal]
 export function Art({k}){
- if(k<9)return <div className="art" style={{backgroundPosition:(k%3)*50+'% '+Math.floor(k/3)*50+'%'}}/>
+ if(illustrated(k))return <div className="art" style={sprite(k)}/>
  let Icon=glyphs[k-9]
  return Icon?<Icon size={26} strokeWidth={1.6}/>:null
 }
@@ -13,7 +15,7 @@ function Card({data:d,selected}){
  return <>
  <NodeResizer isVisible={selected} color={d.c} minWidth={110} minHeight={60}/>
  <div className={'card kind'+d.k} style={{'--tone':d.c}}>
- {d.k<9&&<Art k={d.k}/>}
+ {illustrated(d.k)&&<Art k={d.k}/>}
  {d.k===15&&<img draggable={false} src={d.img}/>}
  <strong>{d.title}</strong>{d.text&&<span>{d.text}</span>}
  </div>
@@ -23,7 +25,7 @@ function Card({data:d,selected}){
 export const nodeTypes={card:Card}
 export const uid=()=>crypto.randomUUID()
 export function node(k,x,y,title=labels[k],text='',c=colors[0],img=''){
- let [width,height]=k<9?[174,158]:k===14?[500,340]:k===15?[210,195]:k===10?[180,170]:k===13?[194,154]:[170,86]
+ let [width,height]=illustrated(k)?[174,158]:k===14?[500,340]:k===15?[210,195]:k===10?[180,170]:k===13?[194,154]:[170,86]
  return {id:uid(),type:'card',position:{x,y},style:{width,height},zIndex:k===14?-2:0,data:{title,text,k,c,img}}
 }
 export function edge(a,b,label='',c=colors[0],from='right',to='left',kind='default',dash=false){

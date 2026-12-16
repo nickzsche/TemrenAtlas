@@ -7,6 +7,9 @@ import {get,set} from 'idb-keyval'
 import {toPng} from 'html-to-image'
 import {ChevronDown,MousePointer2,Hand,Plus,Minus,Maximize,ImagePlus,Download,Undo2,Redo2,FolderOpen,X,Trash2,Copy,Upload,Check,PanelLeft,FileJson,Image,HelpCircle,ArrowLeftRight,Search,Layers,LayoutTemplate,CheckCheck} from 'lucide-react'
 import {node,edge,nodeTypes,labels,colors,uid,board,validate,Art} from './graph'
+import {illustrated} from './graph'
+import {searchLibrary,groups} from './library'
+import {LibraryBig,Replace,ChevronRight} from 'lucide-react'
 import './style.css'
 
 function Btn({title,children,...props}){return <button type="button" title={title} aria-label={title} {...props}>{children}</button>}
@@ -17,6 +20,7 @@ const key='atlas-v1'
 let saveChain=Promise.resolve()
 function App({initial}){
  const [all,put]=useState(initial),[menu,show]=useState(''),[saved,status]=useState('Bu tarayıcıda'),[left,toggle]=useState(innerWidth>760),[hand,pan]=useState(false),[zoom,setZoom]=useState(1),[editor,edit]=useState(null),[query,search]=useState(''),[info,tell]=useState('')
+ const [expanded,expand]=useState([0,9]),[category,filter]=useState(-1),[term,find]=useState('')
  const b=all[0],{nodes,edges}=b,flow=useRef(),stack=useRef([]),future=useRef([]),picture=useRef(),upload=useRef(),clock=useRef(),clip=useRef(),first=useRef(true)
  const n=nodes.find(x=>x.id===editor),e=edges.find(x=>x.id===editor)
  const say=t=>{tell(t);clearTimeout(clock.current);clock.current=setTimeout(()=>tell(''),3000)}
@@ -104,8 +108,16 @@ function App({initial}){
  return()=>{window.removeEventListener('keydown',keydown);window.removeEventListener('paste',pasted)}
  })
  const entry=(label,k)=><button key={k} className="item" title={label} draggable onDragStart={ev=>{ev.dataTransfer.setData('application/atlas',String(k));ev.dataTransfer.effectAllowed='copy'}} onClick={()=>add(k)}><Art k={k}/>{label}</button>
- const match=l=>l.toLocaleLowerCase('tr').includes(query.toLocaleLowerCase('tr'))
- const palette=(a,z)=>labels.map((l,k)=>k>=a&&k<z&&match(l)?entry(l,k):null)
+ const matches=searchLibrary(query)
+ const swapping=menu==='swap'&&n
+ const gallery=searchLibrary(term).filter(g=>(category===-1||g.start===category)&&(!swapping||g.start!==9))
+ const openGallery=(replace=false)=>{filter(-1);find('');show(replace?'swap':'gallery')}
+ const choose=k=>{
+  if(!swapping){add(k);return}
+  checkpoint()
+  data({k,title:n.data.title===labels[n.data.k]?labels[k]:n.data.title,img:''})
+  show('')
+ }
  return <div className="shell" onPointerDown={ev=>{if(!ev.target.closest('.poparea'))show('')}}>
  <header>
  <Btn title="Parça kitaplığı" onClick={()=>{toggle(!left);if(innerWidth<=760)edit(null)}}><PanelLeft/></Btn>
@@ -132,12 +144,21 @@ function App({initial}){
  </header>
  <main>
  {left&&<aside><div className="sidehead"><h2>Parçalar</h2><Btn title="Kitaplığı kapat" onClick={()=>toggle(false)}><X/></Btn></div>
- <label className="search"><Search/><input placeholder="Parça ara" value={query} onChange={ev=>search(ev.target.value)}/></label>
- <section><h3>Temren kitaplığı</h3><div className="items">{palette(0,9)}</div>
+ <label className="search"><Search/><input placeholder="Parça ara" value={query} onChange={ev=>{search(ev.target.value);ev.target.closest('aside').querySelector('section').scrollTop=0}}/>{query&&<Btn title="Aramayı temizle" onClick={()=>search('')}><X/></Btn>}</label>
+ <button className="libraryButton" onClick={()=>openGallery()}><LibraryBig/>Tüm görseller <b>{labels.filter((_,k)=>illustrated(k)).length}</b></button>
+ <section className="catalog">
+ {!matches.length&&<p>Parça bulunamadı. Başka bir ad dene veya kendi görselini ekle.</p>}
+ {matches.map(({name,start,keys})=>{
+ const active=!!query||expanded.includes(start)
+ return <div key={start} className="shelf">
+ <button className="shelfTitle" aria-expanded={active} onClick={()=>{if(query){search('');expand([start])}else expand(active?expanded.filter(x=>x!==start):[...expanded,start])}}>
+ {active?<ChevronDown/>:<ChevronRight/>}{name}<small>{keys.length}</small></button>
+ {active&&<div className={'items'+(start===9?' shapes':'')}>{keys.map(k=>entry(labels[k],k))}</div>}
+ </div>})}
+ </section>
  <button className="upload" onClick={()=>picture.current.click()}><ImagePlus/>Görsel ekle</button>
- <h3>Şekiller ve notlar</h3><div className="items shapes">{palette(9,15)}</div></section>
  <button className="help" onClick={()=>show('help')}><HelpCircle/>Kullanım ve kısayollar</button></aside>}
- <div className="canvas" onDragOver={ev=>{ev.preventDefault();ev.dataTransfer.dropEffect='copy'}} onDrop={ev=>{ev.preventDefault();let p={x:ev.clientX,y:ev.clientY},k=ev.dataTransfer.getData('application/atlas');if(k!==''&&labels[+k])add(+k,p);else if(ev.dataTransfer.files[0])addPicture(ev.dataTransfer.files[0],p)}}>
+ <div className="canvas" onDragOver={ev=>{ev.preventDefault();ev.dataTransfer.dropEffect='copy'}} onDrop={ev=>{ev.preventDefault();let p={x:ev.clientX,y:ev.clientY},k=ev.dataTransfer.getData('application/atlas');if(k!==''&&labels[+k]&&+k!==15)add(+k,p);else if(ev.dataTransfer.files[0])addPicture(ev.dataTransfer.files[0],p)}}>
  <ReactFlow key={b.id} nodes={nodes} edges={edges} nodeTypes={nodeTypes} onInit={inst=>flow.current=inst} fitView fitViewOptions={{padding:.16,maxZoom:1.25}}
  onNodesChange={cs=>{if(cs.some(c=>c.type==='dimensions'&&c.resizing===true&&c.setAttributes&&!nodes.find(o=>o.id===c.id)?.resizing))checkpoint()
  patch(o=>({nodes:applyNodeChanges(cs,o.nodes).map(x=>x.width&&x.height?{...x,style:{...x.style,width:x.width,height:x.height}}:x)}))}}
@@ -157,7 +178,8 @@ function App({initial}){
  <Btn title="Sığdır (F)" onClick={fit}><Maximize/></Btn></div>
  <div className="count">{nodes.length} parça · {edges.length} bağlantı</div>
  {(n||e)&&<div className="inspector" key={editor}><div className="sidehead"><h2>{n?'Parçayı düzenle':'Bağlantıyı düzenle'}</h2><Btn title="Düzenlemeyi kapat" onClick={()=>edit(null)}><X/></Btn></div>
- <label>{n?'Başlık':'Bağlantı etiketi'}<input maxLength={120} value={n?n.data.title:e.label} onFocus={checkpoint} onChange={ev=>n?data({title:ev.target.value}):wire({label:ev.target.value})}/></label>
+ {n&&(illustrated(n.data.k)||n.data.k===15)&&<button className="swap" onClick={()=>openGallery(true)}><Replace/>Görseli değiştir</button>}
+ <label>{n?'Başlık' :'Bağlantı etiketi'}<input maxLength={120} value={n?n.data.title:e.label} onFocus={checkpoint} onChange={ev=>n?data({title:ev.target.value}):wire({label:ev.target.value})}/></label>
  {n?<label>Açıklama<textarea rows={4} maxLength={500} value={n.data.text} onFocus={checkpoint} onChange={ev=>data({text:ev.target.value})}/></label>:<>
  <label>Çizgi<select value={e.type} onChange={ev=>{checkpoint();wire({type:ev.target.value})}}><option value="default">Eğri</option><option value="straight">Düz</option><option value="smoothstep">Köşeli</option></select></label>
  <button onClick={()=>{checkpoint();wire({style:{...e.style,strokeDasharray:e.style.strokeDasharray?undefined:'7 5'}})}}>{e.style.strokeDasharray?'Kesintisiz çizgi':'Kesikli çizgi'}</button></>}
@@ -166,6 +188,12 @@ function App({initial}){
  <button onClick={()=>remove(editor)}><Trash2/>Sil</button></div>
  <small>{n?'Bağlamak için kenardaki noktayı başka bir parçanın noktasına sürükle.':'Okun yönünü ve çizgisini değiştirebilirsin.'}</small></div>}
  </div></main>
+ {(menu==='gallery'||swapping)&&<div className="scrim"><div className="gallery poparea" role="dialog" aria-label="Görsel kitaplığı">
+ <div className="sidehead"><h2>{swapping?'Görseli değiştir':'Parça kitaplığı'}</h2><Btn title="Kitaplığı kapat" onClick={()=>show('')}><X/></Btn></div>
+ <label className="search"><Search/><input autoFocus placeholder="Görsel veya kategori ara" value={term} onChange={ev=>{find(ev.target.value);filter(-1)}}/>{term&&<Btn title="Temizle" onClick={()=>find('')}><X/></Btn>}</label>
+ <div className="filters">{[["Tümü",-1],...groups].filter(([,i])=>!swapping||i!==9).map(([title,i])=><button key={i} onClick={()=>{find('');filter(i)}} className={category===i?'on':''}>{title}</button>)}</div>
+ <section key={term+':'+category}>{!gallery.length&&<p>Görsel bulunamadı.</p>}
+ {gallery.map(({name,start,keys})=><div key={start}><h3>{name}</h3><div className="items">{keys.map(k=><button key={k} className="item" onClick={()=>choose(k)}><Art k={k}/>{labels[k]}</button>)}</div></div>)}</section></div></div>}
  {menu==='help'&&<div className="scrim"><div className="popup poparea"><div className="sidehead"><h2>Atlas kullanımı</h2><Btn title="Kapat" onClick={()=>show('')}><X/></Btn></div><p>Parçaları tuvale sürükle. Düzenlemek için parçaya veya oka tıkla. Yeni bir ok için iki parçanın kenar noktalarını birbirine bağla.</p><p>Boşluk tuşuyla tuvali taşı. Shift ile çoklu seç. F ile tümünü gör. Ctrl+D ile çoğalt, Ctrl+Z ile geri al.</p><p>Görseli Ctrl+V ile yapıştırabilirsin. Çizimler bu tarayıcıda kalır. Yedeklemek veya paylaşmak için Ctrl+S ile JSON indir.</p></div></div>}
  {info&&<div className="toast">{info}</div>}
  <input hidden ref={upload} type="file" accept=".json" onChange={ev=>{load(ev.target.files[0]);ev.target.value=''}}/><input hidden ref={picture} type="file" accept="image/jpeg,image/png,image/webp" onChange={ev=>{addPicture(ev.target.files[0]);ev.target.value=''}}/>
