@@ -1,0 +1,27 @@
+{
+  "name": "temrenatlas",
+  "version": "1.0.0",
+  "description": "Türkçe görsel akış editörü",
+  "scripts": {
+    "test": "node verify.cjs",
+    "build": "vite build",
+    "dev": "vite --host 127.0.0.1 --port 5218"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@xyflow/react": "^12.12.1",
+    "html-to-image": "^1.11.13",
+    "idb-keyval": "^6.3.0",
+    "lucide-react": "^1.93.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0",
+    "vite": "^7.3.8"
+  }
+}
