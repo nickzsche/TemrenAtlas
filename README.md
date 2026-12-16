@@ -1,6 +1,12 @@
 # Atlas
 
+[Canlı editör](https://akis.zerosixlab.com) · [MIT lisansı](LICENSE) · [Görsel kitaplığı](docs/gallery.png)
+
+Atlas is a Turkish diagram editor with 105 illustrations, local autosave, and JSON and PNG export. No account or API key is required.
+
 Türkçe akış editörü. Temren taslağı düzenlenebilir bir örnektir. Gerçek izleme verisi içermez.
+
+![Atlas editöründe örnek Temren akışı](docs/editor.png)
 
 ## Kullanım
 
@@ -18,8 +24,23 @@ Türkçe akış editörü. Temren taslağı düzenlenebilir bir örnektir. Gerç
 
 ## Çalıştırma
 
-Node.js 24 ile npm ci ve npm run dev çalıştırın. Üretim için npm run build çıktısı dist klasörüdür. HTTPS ile kök dizinden servis edin. Örnek nginx yapılandırması nginx.conf dosyasındadır.
+Node.js 24 ve npm ile yerel kurulum
 
-Test için Edge kurulu olmalı. npm run dev -- --host 127.0.0.1 --port 5218 çalışırken ayrı terminalde npm test başlatın. URL ortam değişkeni ile başka adres seçilebilir. Test izole tarayıcı profili kullanır.
+```sh
+git clone https://github.com/nickzsche/TemrenAtlas.git
+cd TemrenAtlas
+npm ci
+npm run dev
+```
 
-React Flow, Lucide ve Manrope kullanır. 105 görsel public klasöründeki 7 PNG dosyasında bulunur. library.js içindeki sıralama mevcut çizimlerle uyumluluk için korunur.
+Tarayıcıda [yerel editörü açın](http://127.0.0.1:5218). Üretim için `npm run build` çalıştırın. Oluşan `dist` klasörünü HTTPS üzerinden kök dizinde sunun. [Nginx örneği](nginx.conf) 8080 portunu kullanır.
+
+## Test ve katkı
+
+Microsoft Edge kurulu olmalı. Geliştirme sunucusu açıkken ayrı terminalde `npm test` çalıştırın. Test izole tarayıcı profilinde çizim, görsel değiştirme, bağlantılar, kayıt, JSON, PNG ve mobil görünümü denetler. `URL` ortam değişkeniyle farklı adres seçilebilir.
+
+Yeni parçaları [library.js](library.js) dosyasındaki listenin sonuna ekleyin. Eski çizimler parça numaralarını kullanır. Hata bildirimlerine gerçek kurum verileri içermeyen örnekler ekleyin.
+
+## Lisans
+
+Atlas [MIT](LICENSE) lisanslıdır. Kitaplıktaki 105 çizim yapay zekâyla üretildi. Uygulama çizim sırasında bir model çağırmaz. React Flow, Lucide, Manrope ve diğer bağımlılıkların lisansları [üçüncü taraf bildirimlerinde](public/THIRD_PARTY_NOTICES.txt) bulunur.

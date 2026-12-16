@@ -8,7 +8,7 @@
     "dev": "vite --host 127.0.0.1 --port 5218"
   },
   "keywords": [],
-  "author": "",
+  "author": "nickzsche",
   "type": "module",
   "private": true,
   "dependencies": {
@@ -23,5 +23,11 @@
   "devDependencies": {
     "playwright": "^1.66.0",
     "vite": "^7.3.8"
+  },
+  "license": "MIT",
+  "homepage": "https://akis.zerosixlab.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nickzsche/TemrenAtlas.git"
   }
 }

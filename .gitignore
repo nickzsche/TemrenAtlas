@@ -4,3 +4,5 @@ dist/
 !public/*.png
 *.tar.gz
 *.zip
+
+!docs/*.png
