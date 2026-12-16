@@ -115,6 +115,13 @@ function App({ initial }) {
     clearTimeout(clock.current)
     clock.current = setTimeout(() => tell(''), 3000)
   }
+  useEffect(() => {
+    const fn = () => {
+      if (location.hash.startsWith('#atlas=')) setStudio('ai')
+    }
+    window.addEventListener('hashchange', fn)
+    return () => window.removeEventListener('hashchange', fn)
+  }, [])
   function checkpoint() {
     stack.current = [...stack.current.slice(-59), b]
     future.current = []
@@ -135,7 +142,7 @@ function App({ initial }) {
     if (!a.current.length) return
     z.current.push(b)
     const old = a.current.pop()
-    patch({ ...old, notes: old.notes || '' })
+    patch({ ...old, resume: old.resume, notes: old.notes || '' })
     edit(null)
   }
   function openBoard(x) {
@@ -604,7 +611,7 @@ function App({ initial }) {
             apply={(next) => {
               change(next)
               edit(null)
-              if (innerWidth <= 760) tab('')
+              if (innerWidth <= 760 && !next.resume) tab('')
               setTimeout(fit, 130)
             }}
           />

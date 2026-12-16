@@ -1,3 +1,4 @@
+import { localPlan } from './commands'
 import React, { useEffect, useRef, useState } from 'react'
 import {
   Sparkles,
@@ -120,14 +121,17 @@ export default function Studio({
   const [host, connect] = useState(
     () => localStorage.getItem('atlas-gateway') || '',
   )
-  const [settings, config] = useState(
-    !host && !location.hostname.endsWith('.ts.net'),
-  )
+  const [settings, config] = useState(false)
+  const [direct, instant] = useState(true)
+  const [recent, record] = useState([])
+  const input = useRef()
+
+  const savedAnchor = useRef(b.resume)
   const [draft, setDraft] = useState(
     () => new URLSearchParams(location.hash.slice(1)).get('atlas') || host,
   )
   const [prompt, write] = useState(''),
-    [anchor, start] = useState(selected || ''),
+    [anchor, start] = useState(selected || b.resume || ''),
     [auto, automatic] = useState(false)
   const [result, preview] = useState(null),
     [busy, work] = useState(false),
@@ -146,6 +150,69 @@ export default function Studio({
       n.title || n.id,
     ]),
   )
+  useEffect(() => {
+    async function attach() {
+      const address = new URLSearchParams(location.hash.slice(1)).get('atlas')
+      if (!address) return
+      try {
+        gateway(address)
+        setDraft(address)
+        const digest = await crypto.subtle.digest(
+          'SHA-256',
+          new TextEncoder().encode(address),
+        )
+        const hex = Array.from(new Uint8Array(digest), (i) =>
+          i.toString(16).padStart(2, '0'),
+        ).join('')
+        if (hex !== import.meta.env.VITE_ATLAS_GATEWAY_HASH) {
+          config(true)
+          return
+        }
+        localStorage.setItem('atlas-gateway', address)
+        connect(address)
+        config(false)
+        window.history.replaceState(
+          null,
+          '',
+          location.pathname + location.search,
+        )
+      } catch {
+        config(true)
+      }
+    }
+    attach()
+    window.addEventListener('hashchange', attach)
+    return () => window.removeEventListener('hashchange', attach)
+  }, [])
+  useEffect(() => {
+    if (savedAnchor.current !== b.resume) {
+      savedAnchor.current = b.resume
+      start(b.nodes.some((n) => n.id === b.resume) ? b.resume : selected || '')
+    }
+  }, [b.resume])
+  function place(plan, source) {
+    const next = extend(b, plan)
+    const extra = next.nodes.slice(b.nodes.length)
+    const last = extra.at(-1)
+    const endpoint = last?.id || anchor
+    apply({ ...next, resume: endpoint })
+    start(endpoint)
+    record((rows) =>
+      [
+        {
+          label: prompt.trim(),
+          source,
+          ids: extra.map((x) => x.id),
+          wires: next.edges.slice(b.edges.length).map((x) => x.id),
+        },
+        ...rows,
+      ].slice(0, 5),
+    )
+
+    reset()
+    write('')
+    requestAnimationFrame(() => input.current?.focus({ preventScroll: true }))
+  }
   function cancel() {
     clearTimeout(timer.current)
     pending.current?.abort()
@@ -167,9 +234,23 @@ export default function Studio({
   useEffect(() => {
     reset()
   }, [signature, mode])
-  async function ask() {
+  async function ask(idle = false) {
     cancel()
     if (!prompt.trim()) return
+    let quick
+    try {
+      quick = localPlan(prompt, base, focus)
+    } catch {
+      notice('Bu adımı daha küçük parçalara ayır.')
+      return
+    }
+    if (quick) {
+      if (direct) place(quick, 'Yerel')
+      else preview({ plan: quick, signature, source: 'Yerel' })
+      return
+    }
+    if (idle && (!auto || prompt.trim().length < 8)) return
+
     const controller = new AbortController()
     pending.current = controller
     work(true)
@@ -186,7 +267,11 @@ export default function Studio({
       })
       if (pending.current === controller && !controller.signal.aborted) {
         config(false)
-        preview({ plan, signature })
+        if (direct) {
+          place(plan, 'GPT')
+          return
+        }
+        preview({ plan, signature, source: 'GPT' })
         setTimeout(() => out.current?.scrollIntoView({ block: 'nearest' }), 40)
       }
     } catch (err) {
@@ -208,8 +293,9 @@ export default function Studio({
   function typed(t) {
     reset()
     write(t)
-    if (auto && t.trim().length >= 8)
-      timer.current = setTimeout(() => latest.current(), 2500)
+
+    if ((direct && t.trim()) || (auto && t.trim().length >= 8))
+      timer.current = setTimeout(() => latest.current(true), auto ? 2500 : 1500)
   }
   const valid = result && result.signature === signature
   return (
@@ -279,51 +365,13 @@ export default function Studio({
           </>
         ) : (
           <>
-            <button className="modelbar" onClick={() => config(!settings)}>
-              <KeyRound />
-              GPT-6.2 Sol · Bedrock
-              <span>{settings ? 'Gizle' : 'Bağlantı'}</span>
-            </button>
-            {settings && (
-              <div className="settings">
-                <label>
-                  Özel Tailscale sunucusu
-                  <input
-                    style={{ width: '100%' }}
-                    value={draft}
-                    placeholder="sunucu.ağ.ts.net"
-                    onChange={(e) => setDraft(e.target.value.trim())}
-                  />
-                </label>
-                <small>
-                  Yalnızca kendi sunucunu bağla. Boş bırakırsan bu sitenin
-                  /api/atlas yolu kullanılır. Anahtar tarayıcıya gelmez.
-                </small>
-                <button
-                  className="wide"
-                  onClick={() => {
-                    try {
-                      gateway(draft)
-                      reset()
-                      connect(draft)
-                      localStorage.setItem('atlas-gateway', draft)
-                      config(false)
-                      window.history.replaceState(
-                        null,
-                        '',
-                        location.pathname + location.search,
-                      )
-                    } catch {
-                      notice('Tailscale sunucusunun tam adını gir.')
-                    }
-                  }}
-                >
-                  {draft ? 'Sunucuyu bağla' : 'Bu siteyi kullan'}
-                </button>
-              </div>
-            )}
+            <h3>Yaz ve çiz</h3>
+            <p>
+              “Bir ajan koy” yaz, sonra “Hafıza ve sunucu ekle” diye devam et.
+              Parçalar son eklenenden dallanır.
+            </p>
             <label>
-              Dalın başlangıcı
+              Şuradan devam et
               <select
                 value={index < 0 ? '' : anchor}
                 onChange={(e) => {
@@ -331,7 +379,7 @@ export default function Studio({
                   start(e.target.value)
                 }}
               >
-                <option value="">Otomatik seç</option>
+                <option value="">Yeni başlangıç</option>
                 {b.nodes.map((n, i) => (
                   <option key={n.id} value={n.id}>
                     N{i + 1} · {n.data.title}
@@ -340,35 +388,48 @@ export default function Studio({
               </select>
             </label>
             <label>
-              Nasıl bir akış ekleyelim?
+              Sıradaki adım
               <textarea
+                ref={input}
                 aria-label="Akış tarifi"
-                rows={5}
+                rows={3}
                 maxLength={4000}
                 value={prompt}
                 onChange={(e) => typed(e.target.value)}
-                placeholder="Ajan dosyayı incelesin. Sorun varsa yöneticiye bildirsin, yoksa arşivlesin."
+                placeholder={
+                  recent.length
+                    ? 'Sıradaki parçayı yaz…'
+                    : 'Öncelikle bir ajan koy.'
+                }
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) ask()
+                  if (
+                    e.key === 'Enter' &&
+                    !e.shiftKey &&
+                    !e.nativeEvent.isComposing
+                  ) {
+                    e.preventDefault()
+                    if (!busy) ask()
+                  }
                 }}
               />
             </label>
-            <p>
-              Tarifin, çizimdeki tüm metinler, notlar ve bağlantılar özel sunucu
-              üzerinden AWS Bedrock’a (ABD) gider. Görsel dosyaları gönderilmez.
-              Kullanım ücretli olabilir.
-            </p>
             <label className="auto">
               <input
                 type="checkbox"
-                checked={auto}
+                checked={direct}
                 onChange={(e) => {
-                  cancel()
-                  automatic(e.target.checked)
+                  reset()
+                  instant(e.target.checked)
                 }}
               />
-              Yazmayı bırakınca öner (2,5 sn)
+              Doğrudan tuvale ekle
             </label>
+            <small>
+              {direct
+                ? 'Kısa komutlar duraklayınca uygulanır. Enter ile hemen ekle.'
+                : 'Önce öneriyi incele, sonra ekle.'}{' '}
+              Shift+Enter yeni satır açar.
+            </small>
             {busy ? (
               <button className="wide" onClick={cancel}>
                 <LoaderCircle />
@@ -378,10 +439,10 @@ export default function Studio({
               <button
                 className="wide primary"
                 disabled={!prompt.trim()}
-                onClick={ask}
+                onClick={() => ask()}
               >
                 <Sparkles />
-                Akış öner
+                {direct ? 'Ekle' : 'Akış öner'}
               </button>
             )}
             {valid && (
@@ -408,9 +469,7 @@ export default function Studio({
                 <button
                   className="wide primary"
                   onClick={() => {
-                    apply(extend(b, result.plan))
-                    reset()
-                    write('')
+                    place(result.plan, result.source)
                   }}
                 >
                   <Check />
@@ -421,9 +480,97 @@ export default function Studio({
                 </button>
               </div>
             )}
+            {msg && (
+              <p role="status" className="feedback">
+                {msg}
+              </p>
+            )}
+            {recent.some(
+              (r) =>
+                r.ids.every((id) => b.nodes.some((n) => n.id === id)) &&
+                r.wires.every((id) => b.edges.some((e) => e.id === id)),
+            ) && (
+              <div className="commandLog">
+                <h3>Son adımlar</h3>
+                {recent
+                  .filter(
+                    (r) =>
+                      r.ids.every((id) => b.nodes.some((n) => n.id === id)) &&
+                      r.wires.every((id) => b.edges.some((e) => e.id === id)),
+                  )
+                  .map((r, i) => (
+                    <div key={i}>
+                      <Check size={15} />
+                      <span>{r.label}</span>
+                      <small>{r.source}</small>
+                    </div>
+                  ))}
+              </div>
+            )}
+            <div className="cloudOptions">
+              <button className="modelbar" onClick={() => config(!settings)}>
+                <KeyRound />
+                GPT-6.2 Sol · Bedrock
+                <span>{settings ? 'Gizle' : 'Bağlantı'}</span>
+              </button>
+              {settings && (
+                <div className="settings">
+                  <label>
+                    Özel Tailscale sunucusu
+                    <input
+                      style={{ width: '100%' }}
+                      value={draft}
+                      placeholder="sunucu.ağ.ts.net"
+                      onChange={(e) => setDraft(e.target.value.trim())}
+                    />
+                  </label>
+                  <small>
+                    Yalnızca kendi sunucunu bağla. Boş bırakırsan bu sitenin
+                    /api/atlas yolu kullanılır. Anahtar tarayıcıya gelmez.
+                  </small>
+                  <button
+                    className="wide"
+                    onClick={() => {
+                      try {
+                        gateway(draft)
+                        reset()
+                        connect(draft)
+                        localStorage.setItem('atlas-gateway', draft)
+                        config(false)
+                        window.history.replaceState(
+                          null,
+                          '',
+                          location.pathname + location.search,
+                        )
+                      } catch {
+                        notice('Tailscale sunucusunun tam adını gir.')
+                      }
+                    }}
+                  >
+                    {draft ? 'Sunucuyu bağla' : 'Bu siteyi kullan'}
+                  </button>
+                </div>
+              )}
+
+              <p>
+                Yerelde anlaşılamayan tarifleri Enter ile GPT’ye gönder. Tüm
+                çizim metinleri AWS Bedrock’a (ABD) gider. Ücretli olabilir.
+              </p>
+              <label className="auto cloudAuto">
+                <input
+                  type="checkbox"
+                  checked={auto}
+                  onChange={(e) => {
+                    cancel()
+                    automatic(e.target.checked)
+                  }}
+                />
+                GPT de otomatik çalışsın (2,5 sn)
+              </label>
+            </div>
           </>
         )}
-        {msg && (
+        {mode === 'notes' && msg && (
           <p role="status" className="feedback">
             {msg}
           </p>

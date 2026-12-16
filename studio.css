@@ -155,3 +155,60 @@ aside.studio {
     gap: 1px;
   }
 }
+
+.commandLog > div {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  font-size: 12px;
+  margin-top: 6px;
+  border-radius: 9px;
+  background: #f4f5fc;
+  padding: 9px;
+}
+.commandLog span {
+  flex: 1;
+  overflow-wrap: anywhere;
+  max-height: 58px;
+  overflow: auto;
+}
+.commandLog svg {
+  color: #088967;
+}
+.commandLog small {
+  margin: 0;
+}
+.cloudOptions {
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.studio .cloudOptions p {
+  margin-top: 7px;
+}
+.studio .modelbar {
+  padding: 8px 0;
+}
+.studio .modelbar span {
+  padding-right: 4px;
+}
+.studio h3:first-child {
+  margin-top: 8px;
+}
+@media (max-width: 760px) {
+  aside.studio:has(.commandLog) {
+    top: auto;
+    max-height: 52%;
+    width: 100%;
+    border-top: 1px solid var(--line);
+  }
+}
+
+.studio .primary:disabled {
+  background: #e8e9f6;
+  color: #62658a;
+  opacity: 1;
+}
+.studio .modelbar span {
+  white-space: nowrap;
+}
