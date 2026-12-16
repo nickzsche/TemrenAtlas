@@ -10,59 +10,52 @@ const fs = require('node:fs')
     const btn = (t) => p.getByRole('button', { name: t, exact: true }).first()
     const problems = []
     p.on('pageerror', (err) => problems.push(err.message))
-    const secret = 'not-a-real-gemini-key-for-ui-test'
+    const secret = 'must-not-be-present'
     let requests = [],
       bad = false
-    await p.route(
-      'https://generativelanguage.googleapis.com/**',
-      async (route) => {
-        const req = route.request()
-        if (req.method() === 'OPTIONS')
-          return route.fulfill({
-            status: 204,
-            headers: {
-              'access-control-allow-origin': '*',
-              'access-control-allow-methods': 'POST',
-              'access-control-allow-headers': '*',
-            },
-          })
-        requests.push({
-          key: req.headers()['x-goog-api-key'],
-          body: req.postDataJSON(),
-        })
-        const plan = {
-          nodes: [
-            {
-              id: 'A1',
-              title: 'Gözlemci',
-              icon: 5,
-              description: 'Sistemi izler',
-            },
-            {
-              id: 'A2',
-              title: 'Arşivci',
-              icon: 4,
-              description: 'Olayı kaydeder',
-            },
-          ],
-          edges: [
-            { from: 'N1', to: 'A1', label: 'Alarm' },
-            { from: 'N1', to: bad ? 'BAD' : 'A2', label: 'Normal' },
-          ],
-        }
-        await route.fulfill({
-          headers: { 'access-control-allow-origin': '*' },
-          json: {
-            candidates: [
-              {
-                finishReason: 'STOP',
-                content: { parts: [{ text: JSON.stringify(plan) }] },
-              },
-            ],
+    await p.route('**/api/atlas/plan', async (route) => {
+      const req = route.request()
+      if (req.method() === 'OPTIONS')
+        return route.fulfill({
+          status: 204,
+          headers: {
+            'access-control-allow-origin': '*',
+            'access-control-allow-methods': 'POST',
+            'access-control-allow-headers': '*',
           },
         })
-      },
-    )
+      requests.push({
+        key: req.headers()['authorization'],
+        body: req.postDataJSON(),
+      })
+      const plan = {
+        nodes: [
+          {
+            id: 'A1',
+            title: 'Gözlemci',
+            icon: 5,
+            description: 'Sistemi izler',
+          },
+          {
+            id: 'A2',
+            title: 'Arşivci',
+            icon: 4,
+            description: 'Olayı kaydeder',
+          },
+        ],
+        edges: [
+          { from: 'N1', to: 'A1', label: 'Alarm' },
+          { from: 'N1', to: bad ? 'BAD' : 'A2', label: 'Normal' },
+        ],
+      }
+      await route.fulfill({
+        headers: { 'access-control-allow-origin': '*' },
+        json: {
+          model: 'openai.gpt-6.2-sol',
+          plan,
+        },
+      })
+    })
     await p.goto(process.env.URL || 'http://127.0.0.1:5218/')
     await p.waitForSelector('.card')
     await by('Sistem notları').click()
@@ -92,8 +85,7 @@ const fs = require('node:fs')
     ])
       assert(md.includes(word), word)
     await p.locator('header .magic').click()
-    const key = p.locator('input[type=password]')
-    await key.fill(secret)
+    assert.equal(await p.locator('input[type=password]').count(), 0)
     await p.locator('.studio select').last().selectOption({ index: 1 })
     const prompt = p.getByLabel('Akış tarifi')
     await prompt.fill('Bağlantıyı ikiye ayır')
@@ -101,7 +93,7 @@ const fs = require('node:fs')
     await btn('Akış öner').click()
     await p.waitForSelector('.proposal')
     assert.equal(requests.length, 1)
-    assert.equal(requests[0].key, secret)
+    assert.equal(requests[0].key, undefined)
     const data = JSON.stringify(requests[0].body)
     assert(
       !data.includes(secret) &&
@@ -136,13 +128,11 @@ const fs = require('node:fs')
     await p.waitForSelector('.feedback')
     assert.equal(requests.length, 2)
     assert.equal(await p.locator('.card').count(), 10)
-    await p
-      .locator('input[accept=".json"]')
-      .setInputFiles({
-        name: 'flow.json',
-        mimeType: 'application/json',
-        buffer: Buffer.from(json),
-      })
+    await p.locator('input[accept=".json"]').setInputFiles({
+      name: 'flow.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(json),
+    })
     await p.waitForTimeout(400)
     await p.reload()
     await p.waitForSelector('.card')
@@ -152,7 +142,7 @@ const fs = require('node:fs')
       assert(md2.includes(word), word)
     await p.setViewportSize({ width: 390, height: 830 })
     await p.locator('header .magic').click()
-    assert.equal(await key.inputValue(), '')
+    assert.equal(await p.locator('input[type=password]').count(), 0)
     assert(
       await p.evaluate(
         () => document.querySelector('header').scrollWidth <= innerWidth,
@@ -160,7 +150,7 @@ const fs = require('node:fs')
     )
     assert.deepEqual(problems, [])
     console.log(
-      'PASS notes, MD, JSON, mock Gemini branch, preview, apply, undo, invalid result, debounce, mobile and key isolation',
+      'PASS notes, MD, JSON, mock GPT branch, preview, apply, undo, invalid result, debounce, mobile and key isolation',
     )
   } finally {
     await browser.close()

@@ -11,7 +11,7 @@ import {
   LoaderCircle,
 } from 'lucide-react'
 import { Art, node, edge, colors } from './graph'
-import { describe, markdown, suggest } from './brief'
+import { describe, markdown, suggest, gateway } from './brief'
 
 export function extend(b, plan) {
   const known = new Map(b.nodes.map((n, i) => ['N' + (i + 1), n]))
@@ -116,11 +116,16 @@ export default function Studio({
   apply,
   saveMD,
   selected,
-  token,
 }) {
-  const [key, setKey] = useState(token.current),
-    [settings, config] = useState(!token.current),
-    [model, pick] = useState('gemini-3.5-flash-lite')
+  const [host, connect] = useState(
+    () => localStorage.getItem('atlas-gateway') || '',
+  )
+  const [settings, config] = useState(
+    !host && !location.hostname.endsWith('.ts.net'),
+  )
+  const [draft, setDraft] = useState(
+    () => new URLSearchParams(location.hash.slice(1)).get('atlas') || host,
+  )
   const [prompt, write] = useState(''),
     [anchor, start] = useState(selected || ''),
     [auto, automatic] = useState(false)
@@ -164,16 +169,7 @@ export default function Studio({
   }, [signature, mode])
   async function ask() {
     cancel()
-    if (!key.trim() || !prompt.trim()) {
-      config(!key.trim())
-      notice('Gemini anahtarını ve akış tarifini gir.')
-      return
-    }
-    if (key.trim().length < 16 || /\s/.test(key.trim())) {
-      config(true)
-      notice('API anahtarını kontrol et.')
-      return
-    }
+    if (!prompt.trim()) return
     const controller = new AbortController()
     pending.current = controller
     work(true)
@@ -182,8 +178,7 @@ export default function Studio({
     const timeout = setTimeout(() => controller.abort(), 45000)
     try {
       const plan = await suggest({
-        key: key.trim(),
-        model,
+        host,
         base,
         anchor: focus,
         prompt: prompt.trim(),
@@ -213,7 +208,7 @@ export default function Studio({
   function typed(t) {
     reset()
     write(t)
-    if (auto && key.trim() && t.trim().length >= 8)
+    if (auto && t.trim().length >= 8)
       timer.current = setTimeout(() => latest.current(), 2500)
   }
   const valid = result && result.signature === signature
@@ -286,64 +281,45 @@ export default function Studio({
           <>
             <button className="modelbar" onClick={() => config(!settings)}>
               <KeyRound />
-              {model === 'gemini-3.5-flash-lite'
-                ? 'Gemini 3.5 Flash-Lite'
-                : 'Gemini 3.8 Flash'}
-              <span>{settings ? 'Gizle' : 'Ayarlar'}</span>
+              GPT-6.2 Sol · Bedrock
+              <span>{settings ? 'Gizle' : 'Bağlantı'}</span>
             </button>
             {settings && (
               <div className="settings">
                 <label>
-                  Gemini API anahtarı
+                  Özel Tailscale sunucusu
                   <input
-                    type="password"
-                    autoComplete="off"
-                    spellCheck={false}
-                    placeholder="Anahtarını buraya yapıştır"
-                    value={key}
-                    onChange={(e) => {
-                      reset()
-                      setKey(e.target.value)
-                      token.current = e.target.value
-                    }}
+                    style={{ width: '100%' }}
+                    value={draft}
+                    placeholder="sunucu.ağ.ts.net"
+                    onChange={(e) => setDraft(e.target.value.trim())}
                   />
                 </label>
-                <div className="keylinks">
-                  <a
-                    href="https://aistudio.google.com/apikey"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Google AI Studio
-                  </a>
-                  <button
-                    onClick={() => {
+                <small>
+                  Yalnızca kendi sunucunu bağla. Boş bırakırsan bu sitenin
+                  /api/atlas yolu kullanılır. Anahtar tarayıcıya gelmez.
+                </small>
+                <button
+                  className="wide"
+                  onClick={() => {
+                    try {
+                      gateway(draft)
                       reset()
-                      automatic(false)
-                      token.current = ''
-                      setKey('')
-                    }}
-                  >
-                    Anahtarı unut
-                  </button>
-                </div>
-                <select
-                  aria-label="Gemini modeli"
-                  value={model}
-                  onChange={(e) => {
-                    reset()
-                    pick(e.target.value)
+                      connect(draft)
+                      localStorage.setItem('atlas-gateway', draft)
+                      config(false)
+                      window.history.replaceState(
+                        null,
+                        '',
+                        location.pathname + location.search,
+                      )
+                    } catch {
+                      notice('Tailscale sunucusunun tam adını gir.')
+                    }
                   }}
                 >
-                  <option value="gemini-3.5-flash-lite">
-                    Gemini 3.5 Flash-Lite
-                  </option>
-                  <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
-                </select>
-                <small>
-                  Anahtar yalnızca sekme belleğinde tutulur. Sayfa yenilenince
-                  silinir.
-                </small>
+                  {draft ? 'Sunucuyu bağla' : 'Bu siteyi kullan'}
+                </button>
               </div>
             )}
             <label>
@@ -378,9 +354,9 @@ export default function Studio({
               />
             </label>
             <p>
-              Tarifin, çizimdeki tüm metinler, notlar ve bağlantılar doğrudan
-              Google’a gider. Görsel dosyaları gönderilmez. Kullanım ücretli
-              olabilir.
+              Tarifin, çizimdeki tüm metinler, notlar ve bağlantılar özel sunucu
+              üzerinden AWS Bedrock’a (ABD) gider. Görsel dosyaları gönderilmez.
+              Kullanım ücretli olabilir.
             </p>
             <label className="auto">
               <input
@@ -401,7 +377,7 @@ export default function Studio({
             ) : (
               <button
                 className="wide primary"
-                disabled={!prompt.trim() || !key.trim()}
+                disabled={!prompt.trim()}
                 onClick={ask}
               >
                 <Sparkles />

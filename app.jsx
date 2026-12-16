@@ -83,8 +83,9 @@ function strip(b) {
 const key = 'atlas-v1'
 let saveChain = Promise.resolve()
 function App({ initial }) {
-  const [studio, tab] = useState(''),
-    token = useRef('')
+  const [studio, tab] = useState(
+    location.hash.startsWith('#atlas=') ? 'ai' : '',
+  )
   const [all, put] = useState(initial),
     [menu, show] = useState(''),
     [saved, status] = useState('Bu tarayıcıda'),
@@ -599,7 +600,7 @@ function App({ initial }) {
             checkpoint={checkpoint}
             saveMD={saveMD}
             selected={nodes.find((x) => x.selected)?.id}
-            token={token}
+
             apply={(next) => {
               change(next)
               edit(null)

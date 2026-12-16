@@ -2,7 +2,7 @@
 
 [Canlı editör](https://akis.zerosixlab.com) · [MIT lisansı](LICENSE) · [Görsel kitaplığı](docs/gallery.png)
 
-Atlas is a Turkish diagram editor with 105 illustrations, local autosave, and JSON and PNG export. Offline editing and Markdown export require no API key. Optional AI suggestions use your own Gemini API key.
+Atlas is a Turkish diagram editor with 105 illustrations, local autosave, and JSON and PNG export. Offline editing and Markdown export require no API key. Optional GPT-6.2 Sol suggestions use a private AWS Bedrock gateway.
 
 Türkçe akış editörü. Temren taslağı düzenlenebilir bir örnektir. Gerçek izleme verisi içermez.
 
@@ -20,17 +20,17 @@ Türkçe akış editörü. Temren taslağı düzenlenebilir bir örnektir. Gerç
 
 ## Veri ve yedekleme
 
-Çizimler aynı adres ve tarayıcı profilindeki IndexedDB içinde saklanır. Site verilerini silmek veya gizli sekmeyi kapatmak kayıtları kaybettirebilir. Aynı çizimi iki sekmede eşzamanlı düzenlemeyin. Başka cihazda kullanmak için JSON dışa ve içe aktarın. JSON içindeki ekli görseller de paylaşılır. Atlas sunucusunda çizim saklanmaz. Hazır 105 görsel yerleşiktir. İsteğe bağlı Gemini çağrıları ücretli olabilir.
+Çizimler aynı adres ve tarayıcı profilindeki IndexedDB içinde saklanır. Site verilerini silmek veya gizli sekmeyi kapatmak kayıtları kaybettirebilir. Aynı çizimi iki sekmede eşzamanlı düzenlemeyin. Başka cihazda kullanmak için JSON dışa ve içe aktarın. JSON içindeki ekli görseller de paylaşılır. Atlas sunucusunda çizim saklanmaz. Hazır 105 görsel yerleşiktir. İsteğe bağlı GPT çağrıları ücretli olabilir.
 
 ## Notlar ve yapay zekâ
 
 **Notlar** ile sistem amacını ve kuralları yazın. Parça üzerinde ayrıntı, ok üzerinde koşul tanımlayın. **Dışa aktar / LLM için Markdown** modelden bağımsız metin, bağlantı yönleri, notlar ve Mermaid üretir. Görsel dosyaları metne girmez. Düzenlenebilir yedek için JSON kullanın.
 
-**AI modu** ile isteğe bağlı olarak [Google AI Studio](https://aistudio.google.com/apikey) anahtarınızı kendi tarayıcınıza girin. Kullanım kısıtlaması ve kota ayarlayın. Anahtar uygulama tarafından kaydedilmez, sekme yenilenince unutulur. Anahtarı depo, not veya tarif alanına yazmayın. Yalnızca güvendiğiniz dağıtımlara girin.
+**AI modu** GPT-6.2 Sol için özel AWS Bedrock ağ geçidi kullanır. API anahtarı tarayıcıda tutulmaz. Boş adres aynı sitedeki `/api/atlas/plan` yolunu kullanır. Tailscale üzerinden bağlanırsanız yalnızca kendi güvendiğiniz sunucunun adını girin. Seçilen adres tarayıcıda saklanır. Herkese açık bir editörden özel ağa bağlanırsanız tarayıcı yerel ağ izni isteyebilir.
 
-Öneri istediğinizde tarayıcı tarifinizi, diyagram başlığını, tüm metinleri, notları, bağlantıları ve kitaplık adlarını doğrudan Google Gemini API'ye iletir. Görsel dosyası gönderilmez. Hassas veri kullanmayın. Otomatik öneri varsayılan olarak kapalıdır. Açıldığında en az 8 karakterli tariflerde 2,5 saniyelik yazma molası istek başlatır. Google kotaları ve ücretleri geçerlidir.
+Öneri istediğinizde tarifiniz, diyagram başlığı, metinler, notlar ve bağlantılar özel ağ geçidi üzerinden AWS Bedrock Mantle us-east-1 bölgesine gider. Görsel dosyaları gönderilmez. Hassas veri kullanmayın. Otomatik öneri varsayılan olarak kapalıdır. En az 8 karakter yazdıktan sonra 2,5 saniye durduğunuzda istek başlatır. AWS ücretleri geçerlidir.
 
-Başlangıç parçası seçin, akışı tarif edin ve öneriyi inceleyin. Bir öneri en fazla 12 parça ve 24 yeni bağlantı ekler. **Tuvale ekle** ile uygulayın. Ctrl+Z ile tüm eklemeyi geri alabilirsiniz. Testlerde Gemini yanıtı yerel örnektir.
+Başlangıç parçası seçin, akışı tarif edin ve öneriyi inceleyin. Bir öneri en fazla 12 parça ve 24 yeni bağlantı ekler. **Tuvale ekle** ile uygulayın. Ctrl+Z ile tüm eklemeyi geri alabilirsiniz. Otomatik testlerde model yanıtı yerel örnektir.
 
 ## Çalıştırma
 
@@ -54,3 +54,10 @@ Yeni parçaları [library.js](library.js) dosyasındaki listenin sonuna ekleyin.
 ## Lisans
 
 Atlas [MIT](LICENSE) lisanslıdır. Kitaplıktaki 105 çizim yapay zekâyla üretildi. Uygulama çizim sırasında bir model çağırmaz. React Flow, Lucide, Manrope ve diğer bağımlılıkların lisansları [üçüncü taraf bildirimlerinde](public/THIRD_PARTY_NOTICES.txt) bulunur.
+
+
+## Özel GPT servisi
+
+`gateway.mjs` Node.js 22 veya üstüyle çalışır ve yalnızca 127.0.0.1:13625 dinler. `brief.js`, `library.js` ve `package.json` aynı klasörde olmalıdır. Sunucuda CREDENTIALS_DIRECTORY altında bedrock isimli gizli değer dosyası, ATLAS_OWNER_HASH için Tailscale hesabının LoginName değerinin SHA-256 özeti ve ATLAS_ORIGINS için virgülle ayrılmış izinli HTTPS adresleri gerekir. Anahtarı repoya koymayın.
+
+Servisi güvenilir bir makinede, yalnızca Tailscale Serve arkasında, 3625 HTTPS portundaki /api/atlas yoluyla sunun. Yerel işlemler kimlik üstbilgisi gönderebildiğinden güvenilmeyen kullanıcılarla aynı makineyi paylaşmayın. Servisi doğrudan internete açmayın. UTC gününde 100 çağrı sınırı vardır. Servis yeniden başladığında sayaç sıfırlanır.
